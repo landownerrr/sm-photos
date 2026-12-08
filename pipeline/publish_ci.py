@@ -26,6 +26,49 @@ def fetch(url, tries=3):
         time.sleep(3 * (t + 1))
     return None
 
+
+def uniq_photo(data, seed):
+    # уникализация фото галереи: лёгкая обрезка, поворот, цвет, размер, пересохранение без метаданных
+    import io
+    from PIL import Image, ImageEnhance
+    rnd = random.Random(seed)
+    im = Image.open(io.BytesIO(data)).convert('RGB')
+    w, h = im.size
+    l, t = int(w * rnd.uniform(0.02, 0.07)), int(h * rnd.uniform(0.02, 0.07))
+    rr, b = int(w * rnd.uniform(0.02, 0.07)), int(h * rnd.uniform(0.02, 0.07))
+    im = im.crop((l, t, w - rr, h - b))
+    ang = rnd.uniform(-1.4, 1.4)
+    w2, h2 = im.size
+    im = im.rotate(ang, resample=Image.BICUBIC, expand=False, fillcolor=(255, 255, 255))
+    m = int(max(w2, h2) * 0.03)
+    im = im.crop((m, m, w2 - m, h2 - m))
+    im = ImageEnhance.Brightness(im).enhance(rnd.uniform(0.95, 1.06))
+    im = ImageEnhance.Contrast(im).enhance(rnd.uniform(0.95, 1.08))
+    im = ImageEnhance.Color(im).enhance(rnd.uniform(0.92, 1.08))
+    rgb = [min(255, max(0, int(255 * rnd.uniform(0.97, 1.03)))) for _ in range(3)]
+    r_, g_, b_ = im.split()
+    im = Image.merge('RGB', (r_.point(lambda v, k=rgb[0]: v * k // 255), g_.point(lambda v, k=rgb[1]: v * k // 255), b_.point(lambda v, k=rgb[2]: v * k // 255)))
+    nw = rnd.randint(1000, 1280)
+    im = im.resize((nw, int(im.height * nw / im.width)), Image.LANCZOS)
+    out = io.BytesIO(); im.save(out, 'JPEG', quality=rnd.randint(84, 92), optimize=True)
+    return out.getvalue()
+
+def uniq_gallery(art, urls):
+    res = []
+    for j, u in enumerate(urls):
+        if u.startswith(PAGES):
+            res.append(u); continue
+        d = fetch(u)
+        if d is None:
+            continue
+        try:
+            fn = f'{safe(art)}_u{j}.jpg'
+            open(os.path.join(WORK, 'img', fn), 'wb').write(uniq_photo(d, f'{art}-{j}'))
+            res.append(PAGES + 'img/' + fn)
+        except Exception as e:
+            print('   ошибка уникализации:', e)
+    return res
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--shard', type=int, default=0)
@@ -215,6 +258,14 @@ def main():
                 print('   ошибка обработки:', e)
         print('  ', status)
         out.append([art, status, ' | '.join(final)])
+    byart = {r['article']: r for r in mine}
+    for row in out:
+        r = byart.get(row[0])
+        if r and (r.get('gallery') or '').strip() == 'u' and row[1].startswith('новый фон') and 'галерея' not in row[1]:
+            urls = row[2].split(' | ')
+            row[2] = ' | '.join(uniq_gallery(row[0], urls))
+            row[1] += ', галерея уникализирована'
+            print('  ', row[0], 'галерея уникализирована')
     with open(os.path.join(WORK, 'part.csv'), 'w', newline='', encoding='utf-8') as f:
         csv.writer(f).writerows([['article', 'status', 'photo_urls']] + out)
 
