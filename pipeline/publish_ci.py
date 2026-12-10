@@ -94,6 +94,18 @@ def main():
         # берём ПЕРВОЕ по порядку фото, которое можно вырезать: у Спортмастера первым идёт вид спереди,
         # дальше бывают вид со спины и детали, их главным ставить нельзя
         pick, pre, got = None, None, 0
+        if (r.get('gallery') or '').strip() == 'raw':
+            # исходные фото Спортмастера как есть, для сборки коллажей на Маке
+            res = []
+            for n, u in enumerate(urls[:10]):
+                d = fetch(u)
+                if d is not None:
+                    fn = f'{safe(art)}_raw{n}.jpg'
+                    open(os.path.join(WORK, 'img', fn), 'wb').write(d)
+                    res.append(PAGES + 'img/' + fn)
+            print('   исходных фото', len(res))
+            out.append([art, 'исходники', ' | '.join(res)])
+            continue
         if r.get('style') == 'p2' and (r.get('gallery') or '').strip() == '1':
             # профиль 2: сводка всех фото галереи с номерами, чтобы выбрать главное вручную
             from PIL import Image, ImageDraw
