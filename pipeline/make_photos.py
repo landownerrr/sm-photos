@@ -18,8 +18,17 @@ VARIANTS = 3           # сколько вариантов фона делать
 BADGE_BOTTOM = True     # Полина (P1): плашка внизу по центру (решение 20.12.2026)
 BADGE_LIFT = 0.05       # отступ плашки от нижнего края, как у полосы Елены
 
+# Полина (P1), решение 20.12.2026: только зимние фоны (природа, город), без студий, магазинов и сладостей
+P1_WINTER = {
+    'shoes': ['bg01', 'bg02', 'bg05', 'bg06', 'bg07', 'bg08', 'bg09'],
+    'jacket': ['bg04', 'bg05', 'bg06', 'bg07', 'bg10', 'bg11', 'bg12', 'bg13', 'bg14'],
+}
+
 def load_backgrounds(kind):
     files = []
+    if kind in P1_WINTER:
+        folder = os.path.join(HERE, 'backgrounds', kind)
+        return sorted(os.path.join(folder, n + '.png') for n in P1_WINTER[kind] if os.path.exists(os.path.join(folder, n + '.png')))
     for folder in (os.path.join(HERE, 'backgrounds', kind), os.path.join(HERE, 'backgrounds')):
         for ext in ('jpg', 'jpeg', 'png', 'webp', 'JPG', 'JPEG', 'PNG'):
             files += glob.glob(os.path.join(folder, '*.' + ext))
