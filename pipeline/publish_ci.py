@@ -249,11 +249,9 @@ def main():
                     print('  ', status)
                     out.append([art, status, ' | '.join(final)])
                     continue
-                p1 = r.get('style') == 'p1'
-                mp.BADGE_BOTTOM = p1
-                fun = (not p1) and mp.is_fun(art) and mp.load_backgrounds(kind + '_fun')
+                fun = mp.is_fun(art) and mp.load_backgrounds(kind + '_fun')
                 city_bgs = mp.load_backgrounds(kind + '_city') if (not fun and mp.is_city(art)) else []
-                bgs = mp.load_backgrounds(kind + '_fun') if fun else (city_bgs or (mp.load_backgrounds_p1(kind) if p1 else mp.load_backgrounds(kind)))
+                bgs = mp.load_backgrounds(kind + '_fun') if fun else (city_bgs or mp.load_backgrounds(kind))
                 if bgs:
                     bgp = mp.pick_bg(product, bgs, f'{art}-1', kind, cropped, base=mp.FUN_SCALE if fun else 1.0)
                     bg, tag = mp.prepare_bg(bgp), os.path.splitext(os.path.basename(bgp))[0]
