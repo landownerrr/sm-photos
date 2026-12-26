@@ -15,6 +15,17 @@ CITY_PCT = 50           # доля курток с городским фоном
 FUN_BLUR = 4            # лёгкое размытие весёлого фона: зверь узнаётся, товар отделяется
 FUN_SCALE = 0.85        # на весёлом фоне товар чуть меньше, чтобы персонажи по краям были видны
 VARIANTS = 3           # сколько вариантов фона делать на каждый товар
+BADGE_BOTTOM = False    # Полина (P1): плашка внизу по центру, включается для style=p1 (решение 20.12.2026)
+BADGE_LIFT = 0.05       # отступ плашки от нижнего края, как у полосы Елены
+# Полина (P1), решение 20.12.2026: только зимние фоны (природа, город), без студий, магазинов и сладостей
+P1_WINTER = {
+    'shoes': ['bg01', 'bg02', 'bg05', 'bg06', 'bg07', 'bg08', 'bg09'],
+    'jacket': ['bg04', 'bg05', 'bg06', 'bg07', 'bg10', 'bg11', 'bg12', 'bg13', 'bg14'],
+}
+
+def load_backgrounds_p1(kind):
+    folder = os.path.join(HERE, 'backgrounds', kind)
+    return sorted(os.path.join(folder, n + '.png') for n in P1_WINTER.get(kind, []) if os.path.exists(os.path.join(folder, n + '.png')))
 
 def load_backgrounds(kind):
     files = []
@@ -241,6 +252,10 @@ def compose(product, bg, kind, seed, cropped=False, fun=False):
     canvas = bg.copy()
     p, x, y, standing, free = place(product, kind, seed, cropped, FUN_SCALE if fun else 1.0)
     bx, by = min(free, key=lambda s_: busy(bg, *s_))
+    if BADGE_BOTTOM:
+        # плашки Авито висят сверху слева, ярлык Авито снизу: наша плашка внизу по центру с отступом
+        bw_, bh_ = badge_size()
+        bx, by = (W - bw_) // 2, H - int(BADGE_LIFT * H) - bh_
     p = match_tone(p, bg)
     shadow = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
     if (kind == 'shoes' and not cropped) or standing:
